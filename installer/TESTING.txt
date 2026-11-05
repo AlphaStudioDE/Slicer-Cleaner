@@ -1,0 +1,27 @@
+Slicer Cleaner 2.6.2 RC1 - test release
+Damian Brokowski (AlphaStudioDE)
+
+This package installs Slicer Cleaner and the separate memory-only simulator.
+It creates a desktop shortcut and Start menu entries. Setup does not run cleanup.
+
+Start Slicer Cleaner from its desktop shortcut and approve Windows elevation.
+Choose the slicer, review locations/files, leave model safeguarding enabled,
+select a separate permanent model folder, then review and explicitly confirm.
+
+Recognized model/project/CAD/job/backup filenames are protected. Opaque caches,
+databases and sessions can contain embedded projects that are still disposable.
+This is not a general lost-file recovery tool. Use an independent backup when
+testing against real projects. Check all selected locations before confirming.
+
+For screenshots, avoid showing private usernames, filenames or account details.
+Capture the four steps and the result, and confirm the saved model copies.
+Report the Windows version, slicer version and whether it was a real installation
+or a simulation. Physical U1 validation is separate from Windows/VM testing.
+
+Current-source safeguards passed isolated RAM/GUI tests. This installer was
+compiled and inspected, not executed on the owner's PC by the development tools.
+Fresh install/start/upgrade/uninstall acceptance on Windows 10/11 is pending.
+
+The installer is unsigned. No certificate, stable-release validation or Snapmaker
+endorsement is claimed. License terms are in LICENSE.txt; visible fork attribution
+is required under the custom MIT-derived license.

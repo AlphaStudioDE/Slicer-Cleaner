@@ -1,0 +1,51 @@
+Slicer Cleaner Attribution License 1.0 (MIT-derived)
+SPDX-License-Identifier: LicenseRef-Slicer-Cleaner-Attribution-1.0
+
+Copyright (c) 2026 Damian Brokowski (AlphaStudioDE)
+Author: https://github.com/AlphaStudioDE
+Original project: https://github.com/AlphaStudioDE/Slicer-Cleaner
+
+This license applies to the original Slicer Cleaner implementation, documentation
+and first-party assets. Third-party components retain their own licenses.
+This is a custom MIT-derived license, not the standard MIT License, and no
+OSI approval is claimed.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+1. The above copyright notice, this permission notice, the visible attribution
+   condition below and the warranty disclaimer shall be included in all copies
+   or substantial portions of the Software.
+
+2. Visible attribution is required when distributing or making available any
+   fork, modified version or derivative containing a substantial portion of
+   the Software. Display the following credit, with the original project link:
+
+   "Based on Slicer Cleaner by Damian Brokowski (AlphaStudioDE)"
+   https://github.com/AlphaStudioDE/Slicer-Cleaner
+
+   For a graphical application, show the credit legibly in the main interface
+   or in an About/Credits/Help view reachable from it in no more than one action.
+   For a command-line application, include it in --help or --version output.
+   For a source-only distribution, include it prominently near the top of the
+   main README. Include it in the main public project/distribution description
+   when such a page is provided. Attribution must be reasonably visible and
+   must not be hidden solely in source comments, a license file or metadata.
+
+3. Modified distributions must clearly identify that they are modified and name
+   their own maintainers. Attribution does not imply endorsement by the original
+   author, and must not be presented as such. A downstream license may not remove
+   or contradict the original notice and attribution obligations for the retained
+   original Software. No trademark rights are granted by this license.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

@@ -1,0 +1,19 @@
+Slicer Cleaner contains first-party C# implementation, factual product identifiers
+and references to public manufacturer/project documentation. No slicer engine,
+vendor installer, printer driver, model library or profile library is bundled.
+
+Microsoft Windows and .NET Framework are system dependencies and are not
+redistributed in the application package. The optional icon-generation tool uses
+Pillow, installed separately. No Pillow implementation is bundled.
+
+The Windows setup executable uses the NSIS installer runtime and standard plug-ins,
+unmodified, with zlib compression. NSIS is Copyright (C) 1999-2026 Contributors.
+The complete upstream license notice is provided as licenses/NSIS.txt in source
+and NSIS-LICENSE.txt in the installed application. It includes notices for optional
+compression modules; this package selects zlib rather than bzip2 or LZMA.
+Upstream source and license: https://nsis.sourceforge.io/Source_Code
+
+The custom Slicer Cleaner attribution license applies only to first-party work;
+it does not replace third-party terms or claim their authorship. Product names,
+trademarks and referenced projects remain with their respective owners. There is
+no vendor or Snapmaker endorsement claim.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>Slicer Cleaner - print layers and cleaning brush</title>
+<rect x="10" y="10" width="236" height="236" rx="52" fill="#147F91"/>
+<polygon points="35,147 105,110 175,147 105,184" fill="#0B4A5B" stroke="#9DD7DF" stroke-width="6" stroke-linejoin="round"/>
+<polygon points="35,116 105,79 175,116 105,153" fill="#106175" stroke="#B5E6EB" stroke-width="6" stroke-linejoin="round"/>
+<polygon points="35,85 105,48 175,85 105,122" fill="#D8F3F4" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="211,48 149,143" fill="none" stroke="#0B4A5B" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="211,48 149,143" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="130,138 173,165 153,214 95,177" fill="#FFD071" stroke="#FFF1CC" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="134,131 179,159 171,173 126,145" fill="#153E4D"/>
+<polyline points="120,159 109,181" fill="none" stroke="#C98B3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="134,167 123,190" fill="none" stroke="#C98B3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="148,176 138,200" fill="none" stroke="#C98B3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="204,185 208,195 219,199 208,203 204,214 200,203 189,199 200,195" fill="#FFFFFF"/>
+</svg>
