@@ -25,6 +25,10 @@ namespace SlicerCleaner
         public abstract IStorage Storage { get; }
         public abstract IPackageRuntime Packages {get;}
         public abstract string LocalData {get;}
+        protected abstract IEnumerable<string> CleanerLocations {get;}
+        public void AssertCleanupIsolation(string path){
+            foreach(string own in CleanerLocations)if(PathRules.Within(path,own)||PathRules.Within(own,path))throw new IOException("Slicer Cleaner application, logs and recovery storage cannot be cleanup targets.");
+        }
         public virtual void AssertModelDestination(string path){AssertPath(path);PathRules.AssertNotManagedApplicationPayload(path);}
         public abstract bool IsFixture { get; }
         public abstract void AssertPath(string path);
@@ -47,6 +51,7 @@ namespace SlicerCleaner
         private IPackageRuntime PackageBackend;
         public override IPackageRuntime Packages {get {RuntimeIsolation.RequireProductionAccess();return PackageBackend??(PackageBackend=new WindowsPackageRuntime());}}
         public override string LocalData {get {RuntimeIsolation.RequireProductionAccess();return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);}}
+        protected override IEnumerable<string> CleanerLocations {get {RuntimeIsolation.RequireProductionAccess();return new[]{Path.GetDirectoryName(typeof(WindowsExecutionScope).Assembly.Location),Path.Combine(LocalData,"SlicerCleaner"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"SlicerCleaner")};}}
         public override void AssertModelDestination(string path){
             RuntimeIsolation.RequireProductionAccess();base.AssertModelDestination(path);
             string windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows),temporary=Path.GetTempPath();
@@ -54,7 +59,7 @@ namespace SlicerCleaner
         }
         public override bool IsFixture { get { return false; } }
         public override void AssertPath(string path) { RuntimeIsolation.RequireProductionAccess(); PathRules.Normalize(path); PathRules.AssertNoLinks(path); }
-        public override void AssertTarget(string path) { AssertPath(path); PathRules.AssertRoot(path); }
+        public override void AssertTarget(string path) { AssertPath(path); AssertCleanupIsolation(path); PathRules.AssertRoot(path); }
         public override bool ApplicationRunning()
         {
             RuntimeIsolation.RequireProductionAccess();
@@ -99,10 +104,11 @@ namespace SlicerCleaner
         public readonly MemoryPackageRuntime PackageBackend;
         public override IPackageRuntime Packages {get{return PackageBackend;}}
         public override string LocalData {get{return VirtualStorage.Boundary+@"\AppData\Local";}}
+        protected override IEnumerable<string> CleanerLocations {get{return new[]{VirtualStorage.Boundary+@"\Programs\Slicer Cleaner",Path.Combine(LocalData,"SlicerCleaner"),VirtualStorage.Boundary+@"\ProgramData\SlicerCleaner"};}}
         public override IStorage Storage { get { return Memory; } }
         public override bool IsFixture { get { return true; } }
         public override void AssertPath(string path) { if (!PathRules.Within(path, VirtualStorage.Boundary)) throw new IOException("Simulator path outside memory boundary."); Memory.AssertNoLinks(path); }
-        public override void AssertTarget(string path) { AssertPath(path); PathRules.AssertNotManagedApplicationPayload(path); if (PathRules.Same(path, VirtualStorage.Boundary)) throw new IOException("Simulator anchor is protected."); }
+        public override void AssertTarget(string path) { AssertPath(path); AssertCleanupIsolation(path); PathRules.AssertNotManagedApplicationPayload(path); if (PathRules.Same(path, VirtualStorage.Boundary)) throw new IOException("Simulator anchor is protected."); }
         public override bool ApplicationRunning() { return SimulateRunning; }
         public override void AssertStore(IRegistrationStore store) { MemoryRegistrationStore memory = store as MemoryRegistrationStore; if (memory == null || memory.Scope != this) throw new IOException("Only the matching in-memory registry is accepted."); }
     }

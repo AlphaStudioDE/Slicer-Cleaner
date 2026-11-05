@@ -74,12 +74,14 @@ namespace SlicerCleaner
                 string expected=Path.Combine(scope.LocalData,@"Packages\"+p.Family);if(p.DataPath==null||!PathRules.Same(expected,p.DataPath))throw new IOException("MSIX data path mismatch.");
             }
             if(p.PayloadPaths.Length==0||p.PayloadPaths.Any(String.IsNullOrWhiteSpace))throw new IOException("Package payload location unavailable; model protection cannot be completed.");
+            foreach(string path in p.PayloadPaths.Concat(p.ExtraModels))scope.AssertCleanupIsolation(path);
             foreach(string path in p.PayloadPaths){scope.AssertPath(path);if(p.Kind==PackageKind.Msi)scope.AssertTarget(path);if(path.Length<=3)throw new IOException("Invalid package payload root.");}
         }
         public static void AssertPayload(RootTarget root,ExecutionScope scope){
             Validate(root.Package,root.Product,scope);
             if(!root.Package.PayloadPaths.Concat(root.Package.ExtraModels).Any(p=>PathRules.Same(p,root.Path)))throw new IOException("Protection root is not bound to the selected package.");
             scope.AssertPath(root.Path);
+            scope.AssertCleanupIsolation(root.Path);
         }
         private static bool MsiRegistrationKeyMatches(Registration r,ManagedPackage package,Product product){
             string prefix=Discovery.UninstallKey+"\\";

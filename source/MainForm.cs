@@ -57,7 +57,7 @@ namespace SlicerCleaner
             Dialogs=dialogs??new CleanupDialogs();InjectedRestartRuntime=restartRuntime;
             Simulator = simulation; Inventory = simulation == null ? null : simulation.Inventory;
             SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
-            Text = simulation == null ? "Slicer Cleaner 2.6.2 RC1 — Windows" : "Slicer Cleaner Simulator 2.6.2 RC1 — MEMORY ONLY";
+            Text = simulation == null ? "Slicer Cleaner 2.6.2 RC2 — Windows" : "Slicer Cleaner Simulator 2.6.2 RC2 — MEMORY ONLY";
             AutoScaleMode = AutoScaleMode.None;Font = UiFont(9.5f);AutoScaleMode = AutoScaleMode.Dpi; MinimumSize = new Size(1060,760); Size = new Size(1380,920); StartPosition = FormStartPosition.CenterScreen;
             BuildShell();Rectangle available=Screen.FromControl(this).WorkingArea;Size=new Size(Math.Max(MinimumSize.Width,Math.Min(1380,available.Width-24)),Math.Max(MinimumSize.Height,Math.Min(920,available.Height-24)));Tabs.SelectedIndex=ChoosePage;
             Tabs.SelectedIndexChanged+=delegate{SelectPage(Tabs.SelectedIndex);};

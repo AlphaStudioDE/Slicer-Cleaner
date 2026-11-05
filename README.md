@@ -18,9 +18,11 @@ visibly credit the original project and author. This is not standard MIT.
 > passed isolated RAM/GUI tests; fresh native Windows and installer lifecycle
 > acceptance remain pending. Historical vendor testing is version-specific.
 
-![Choose a slicer in the memory-only simulator](docs/screenshots/01-choose-slicer.png)
-*Genuine application capture using synthetic RAM-only data. The simulator label
-is intentional; this does not show a real user's installed files.*
+![Owner-run Snapmaker Orca cleanup result on Windows 11](docs/screenshots/owner-win11-06-result.png)
+*Actual owner-run Snapmaker Orca workflow on Windows 11 25H2. The application
+reports 11,563 files and 708 empty folders removed, 1,492 model/backup files
+secured and 0 issues. Private paths are redacted; the UI counters are unchanged.
+[See all six captures and the evidence limits →](docs/REAL-WORLD-TEST.md)*
 
 ## When it helps
 
@@ -83,10 +85,22 @@ acceptance is separate from the historical vendor results.
 
 **[Complete product and alias list →](docs/SLICERS.md)**
 
-## Screenshots
+## Real-world Snapmaker Orca workflow
+
+The owner supplied six genuine captures of a manual run on **Windows 11 25H2**.
+The Snapmaker Orca version was not recorded. The result above reports recognized
+model/backup files secured, which may include bundled samples and vendor files;
+it is not a claim that 1,492 personal projects were recovered. Reopening saved
+projects has not yet been confirmed, and no physical U1 print test is inferred.
+
+**[Choose → Review → Protect → Confirm → Activity → Result](docs/REAL-WORLD-TEST.md)**
+
+## Simulator screenshots
 
 These are genuine captures of the isolated simulator. Displayed files and removal
 results are synthetic RAM fixtures.
+
+![Choose a slicer in the memory-only simulator](docs/screenshots/01-choose-slicer.png)
 
 <details>
 <summary><strong>Review exactly what will go</strong></summary>
@@ -122,7 +136,7 @@ results are synthetic RAM fixtures.
 
 ## Try the test release
 
-[Download the Windows test installer](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases/download/v2.6.2-rc1/SlicerCleaner-2.6.2-rc1-test2-Setup.exe)
+[Download the Windows test installer](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases/download/v2.6.2-rc2/SlicerCleaner-2.6.2-rc2-test-Setup.exe)
 from [Releases](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases).
 The package targets 64-bit Windows 10/11 with .NET Framework 4.8 or later.
 It requests administrator approval, installs the app, creates a desktop shortcut

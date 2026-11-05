@@ -64,7 +64,7 @@ namespace SlicerCleaner
         public static bool UnknownCandidate(string display)
         {
             if (String.IsNullOrWhiteSpace(display) || display.Any(c => Char.IsControl(c)) || Regex.IsMatch(display.Trim(), @"^(?:3D\s+)?Slicer(?:\s+\d[^\r\n]*)?$", RegexOptions.IgnoreCase)) return false;
-            return Regex.IsMatch(display, @"slicer", RegexOptions.IgnoreCase) && !Regex.IsMatch(display, @"(?:plugin|driver|SDK|runtime|library|extension|helper|updater|companion)", RegexOptions.IgnoreCase);
+            return Regex.IsMatch(display, @"slicer", RegexOptions.IgnoreCase) && !Regex.IsMatch(display, @"(?:plugin|driver|SDK|runtime|library|extension|helper|updater|companion|cleaner|clean[\s_-]*up|uninstall(?:er)?)", RegexOptions.IgnoreCase);
         }
         public static Product Unknown(string name, string publisher = null)
         {

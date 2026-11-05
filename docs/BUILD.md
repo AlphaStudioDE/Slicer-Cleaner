@@ -13,7 +13,7 @@ and TESTER_BUILD harnesses. Native file/registry/package/privilege/task/restart
 adapters throw before operating on the real system in these builds. A manifest
 records input/output hashes, checked against concurrent source changes.
 
-Current source passed 866 RAM scenarios / 10289 assertions and 15 GUI cases /
+Current source passed 875 RAM scenarios / 10318 assertions and 15 GUI cases /
 2193 assertions per isolated configuration, plus guided render checks. These are
 not native Windows installation/removal or physical-printer results.
 

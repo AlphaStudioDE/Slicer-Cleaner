@@ -62,7 +62,7 @@ $proofLines | Set-Content -LiteralPath (Join-Path $buildRoot 'ui-proof.txt') -En
 if($code -ne 0 -or ($proofLines -join ' ') -notmatch 'UI_PROOF_OK'){throw 'Hidden UI proof failed'}
 $proofLines | Write-Output
 foreach($path in $inputs){if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $before[$path]){throw ('Build input changed: '+$path)}}
-$manifest=[ordered]@{version='2.6.2-rc1';nativeCandidateExecuted=$false;testMode='memory-only';generatedUtc=[DateTime]::UtcNow.ToString('o');tests=$results;inputs=@();outputs=@()}
+$manifest=[ordered]@{version='2.6.2-rc2';nativeCandidateExecuted=$false;testMode='memory-only';generatedUtc=[DateTime]::UtcNow.ToString('o');tests=$results;inputs=@();outputs=@()}
 foreach($path in $inputs){$manifest.inputs+=@{path=$path.Substring($taskRoot.Length+1).Replace('\','/');sha256=$before[$path]}}
 foreach($file in Get-ChildItem -LiteralPath $buildRoot -File -Recurse){$manifest.outputs+=@{path=$file.FullName.Substring($buildRoot.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}}
 $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $buildRoot 'BUILD_MANIFEST.json') -Encoding UTF8

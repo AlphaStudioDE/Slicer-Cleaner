@@ -685,7 +685,7 @@ namespace SlicerCleaner
                     if (progress != null) progress(message);
                 };
                 plan.Consumed = true;
-                log("Slicer Cleaner 2.6.2 RC1 | " + (plan.Scope.IsFixture ? "MEMORY-ONLY SIMULATION" : "current user: " + Environment.UserName));
+                log("Slicer Cleaner 2.6.2 RC2 | " + (plan.Scope.IsFixture ? "MEMORY-ONLY SIMULATION" : "current user: " + Environment.UserName));
                 log("No recursive directory deletion and no third-party uninstaller execution.");
                 foreach (string note in plan.Notes) log("NOTE " + note);
                 Dictionary<RootTarget, bool> failedRoots = new Dictionary<RootTarget, bool>();

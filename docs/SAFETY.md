@@ -5,6 +5,12 @@ folder alone is not blanket deletion permission. Broad vendor containers,
 reparse points, unrelated application overlaps and changed identities are refused.
 Shared data review requires the appropriate detected versions.
 
+Cleaner, cleanup and uninstaller utilities are excluded from unknown-slicer
+classification. A separate execution guard refuses targets overlapping Cleaner's
+running application folder, local recovery/log storage or shared continuation
+storage. This also covers managed package payloads and external model paths.
+Those registrations remain visible to internal foreign-ownership checks.
+
 Recognition protects 262 model/project/CAD/job/backup filename tokens plus compound
 names. Safeguarding defaults on: choose a permanent folder outside all reviewed
 locations. Copies are fingerprinted and verified before eligible originals move.

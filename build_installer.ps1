@@ -1,4 +1,4 @@
-param([string]$BuildName='public-preview-01',[string]$OutputName='SlicerCleaner-2.6.2-rc1-test-Setup.exe')
+param([string]$BuildName='self-protection-rc2-01',[string]$OutputName='SlicerCleaner-2.6.2-rc2-test-Setup.exe')
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if($BuildName -notmatch '^[a-zA-Z0-9_-]+$' -or $OutputName -notmatch '^[a-zA-Z0-9._-]+\.exe$'){throw 'Invalid build/output name'}
