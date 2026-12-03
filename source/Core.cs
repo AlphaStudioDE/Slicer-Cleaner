@@ -57,6 +57,7 @@ namespace SlicerCleaner
         public bool Remove;
         public bool IsDirectory;
         public FileStamp Stamp;
+        internal ModelGroup ModelGroup;
         public bool Eligible { get { return Remove && Root.Complete && Root.Enabled; } }
         public long Bytes { get { return Stamp == null ? 0 : Stamp.Length; } }
     }
@@ -74,6 +75,7 @@ namespace SlicerCleaner
         public Product Product;
         public readonly List<ManagedPackage> ManagedPackages=new List<ManagedPackage>();
         internal ModelArchiveReceipt SavedModels;
+        internal PresetArchive SavedPresets;
         internal readonly List<DeferredSaved> SavedRecovery=new List<DeferredSaved>();
         internal readonly List<RegistrationWitness> ProductRegistrations=new List<RegistrationWitness>();internal bool ProductRegistrationsCaptured;
         private string ProductRegistrationsSeal;
@@ -636,7 +638,7 @@ namespace SlicerCleaner
         public bool RebootRequired;
         public string RecoveryPath;
         public string ModelFolder;
-        public int SavedModelFiles,MovedModelFiles;
+        public int SavedModelFiles,MovedModelFiles,SavedBundledFiles,SavedRecoveryFiles;
         public bool Cancelled;
         public string LogPath;
         public readonly List<string> Messages = new List<string>();
@@ -685,7 +687,7 @@ namespace SlicerCleaner
                     if (progress != null) progress(message);
                 };
                 plan.Consumed = true;
-                log("Slicer Cleaner 2.6.2 RC2 | " + (plan.Scope.IsFixture ? "MEMORY-ONLY SIMULATION" : "current user: " + Environment.UserName));
+                log("Slicer Cleaner 2.6.2 RC3 | " + (plan.Scope.IsFixture ? "MEMORY-ONLY SIMULATION" : "current user: " + Environment.UserName));
                 log("No recursive directory deletion and no third-party uninstaller execution.");
                 foreach (string note in plan.Notes) log("NOTE " + note);
                 Dictionary<RootTarget, bool> failedRoots = new Dictionary<RootTarget, bool>();
@@ -793,17 +795,17 @@ namespace SlicerCleaner
             plan.Scope.AssertPath(normalized);
             using (TextWriter writer = plan.Scope.Storage.OpenText(normalized))
             {
-                writer.WriteLine("Action,Path,Reason,Bytes");
-                writer.WriteLine(Csv("NOTE") + ",," + Csv("Scan-time plan for " + plan.Product.Name + "; created " + plan.CreatedUtc.ToString("o") + "; already executed=" + plan.Consumed) + ",0");
-                foreach (PlanItem item in plan.Items)
-                    writer.WriteLine(Csv(item.Eligible ? "REMOVE" : "KEEP") + "," + Csv(item.Path) + "," + Csv(item.Root.Enabled ? item.Reason : "Root excluded by user") + "," + (item.Stamp == null ? "" : item.Bytes.ToString(CultureInfo.InvariantCulture)));
+                writer.WriteLine("Action,Path,Reason,Bytes,Category");
+                writer.WriteLine(Csv("NOTE") + ",," + Csv("Scan-time plan for " + plan.Product.Name + "; created " + plan.CreatedUtc.ToString("o") + "; already executed=" + plan.Consumed) + ",0,");
+                foreach (PlanItem item in plan.Items.OrderBy(ModelSorting.ReviewOrder))
+                    writer.WriteLine(Csv(item.Eligible ? "REMOVE" : "KEEP") + "," + Csv(item.Path) + "," + Csv(item.Root.Enabled ? item.Reason : "Root excluded by user") + "," + (item.Stamp == null ? "" : item.Bytes.ToString(CultureInfo.InvariantCulture)) + "," + Csv(ModelSorting.Label(item.ModelGroup)));
                 foreach (Registration entry in plan.Registrations)
                 {
                     RootTarget root = plan.Roots.FirstOrDefault(candidate => PathRules.Same(candidate.Path, entry.InstallPath));
                     bool eligible = root != null && root.Enabled && root.Complete;
-                    writer.WriteLine(Csv(eligible ? "REGISTRY (after successful install-file cleanup)" : "KEEP REGISTRY") + "," + Csv(entry.Location) + "," + Csv(eligible ? entry.DisplayName : "Installation excluded or incomplete") + ",0");
+                    writer.WriteLine(Csv(eligible ? "REGISTRY (after successful install-file cleanup)" : "KEEP REGISTRY") + "," + Csv(entry.Location) + "," + Csv(eligible ? entry.DisplayName : "Installation excluded or incomplete") + ",0,");
                 }
-                foreach (string note in plan.Notes) writer.WriteLine(Csv("NOTE") + ",," + Csv(note) + ",0");
+                foreach (string note in plan.Notes) writer.WriteLine(Csv("NOTE") + ",," + Csv(note) + ",0,");
             }
             }
         }

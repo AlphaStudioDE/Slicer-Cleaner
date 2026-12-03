@@ -32,7 +32,7 @@ namespace SlicerCleaner
         private readonly System.Collections.Generic.List<Font> OwnedFonts=new System.Collections.Generic.List<Font>();
         private readonly ListView Found = List(new[] { "Slicer", "Location", "What was found" }, new[] { 265, 450, 430 });
         private readonly ListView Roots = List(new[] { "Location to clean", "Type", "Status" }, new[] { 510, 100, 490 });
-        private readonly ListView Files = List(new[] { "Action", "File / folder", "Size" }, new[] { 85, 650, 110 });
+        private readonly ListView Files = List(new[] { "Action", "Category", "File / folder", "Size" }, new[] { 85, 150, 500, 100 });
         private readonly ListView Products = List(new[] { "Slicer", "Type", "Cleanup" }, new[] { 320, 190, 430 });
         private readonly TextBox Detail = TextArea();
         private readonly TextBox CatalogDetail = TextArea();
@@ -57,7 +57,7 @@ namespace SlicerCleaner
             Dialogs=dialogs??new CleanupDialogs();InjectedRestartRuntime=restartRuntime;
             Simulator = simulation; Inventory = simulation == null ? null : simulation.Inventory;
             SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
-            Text = simulation == null ? "Slicer Cleaner 2.6.2 RC2 — Windows" : "Slicer Cleaner Simulator 2.6.2 RC2 — MEMORY ONLY";
+            Text = simulation == null ? "Slicer Cleaner 2.6.2 RC3 — Windows" : "Slicer Cleaner Simulator 2.6.2 RC3 — MEMORY ONLY";
             AutoScaleMode = AutoScaleMode.None;Font = UiFont(9.5f);AutoScaleMode = AutoScaleMode.Dpi; MinimumSize = new Size(1060,760); Size = new Size(1380,920); StartPosition = FormStartPosition.CenterScreen;
             BuildShell();Rectangle available=Screen.FromControl(this).WorkingArea;Size=new Size(Math.Max(MinimumSize.Width,Math.Min(1380,available.Width-24)),Math.Max(MinimumSize.Height,Math.Min(920,available.Height-24)));Tabs.SelectedIndex=ChoosePage;
             Tabs.SelectedIndexChanged+=delegate{SelectPage(Tabs.SelectedIndex);};
@@ -137,7 +137,7 @@ namespace SlicerCleaner
             lists.Paint+=delegate(object sender,PaintEventArgs e){Rectangle bar=lists.SplitterRectangle;using(Pen pen=new Pen(Palette.Muted,2)){int x=bar.Left+bar.Width/2;e.Graphics.DrawLine(pen,x-18,bar.Top+bar.Height/2,x+18,bar.Top+bar.Height/2);}};
             lists.Panel1.Controls.Add(Card(Roots,7));
             TableLayoutPanel fileSection=PageLayout(2,48,-1);
-            FlowLayoutPanel filterbar=Flow();filterbar.WrapContents=false;Filter.Width=128;FileSearch.Width=160;Filter.Items.AddRange(new string[]{"All items","Remove","Models / kept"});Filter.SelectedIndex=0;filterbar.Controls.Add(new Label{Text="View",AutoSize=true,Padding=new Padding(0,8,6,0),Tag="muted"});filterbar.Controls.Add(Filter);filterbar.Controls.Add(new Label{Text="Search",AutoSize=true,Padding=new Padding(7,8,3,0),Tag="muted"});filterbar.Controls.Add(new SearchField(FileSearch,"Search reviewed files"));KeepButton=Button("Keep selected",delegate{KeepSelected();});ExportButton=Button("Export CSV…",delegate{Export();});filterbar.Controls.AddRange(new Control[]{KeepButton,ExportButton});fileSection.Controls.Add(filterbar,0,0);Filter.SelectedIndexChanged+=delegate{PopulateFiles();};FileSearch.TextChanged+=delegate{PopulateFiles();};fileSection.Controls.Add(Card(Files,7),0,1);lists.Panel2.Controls.Add(fileSection);l.Controls.Add(lists,0,0);
+            FlowLayoutPanel filterbar=Flow();filterbar.WrapContents=false;Filter.Width=172;FileSearch.Width=160;Filter.Items.AddRange(new string[]{"All items","Remove","Projects and backups","Possible recovery","Slicer resources","Other kept files"});Filter.SelectedIndex=0;filterbar.Controls.Add(new Label{Text="View",AutoSize=true,Padding=new Padding(0,8,6,0),Tag="muted"});filterbar.Controls.Add(Filter);filterbar.Controls.Add(new Label{Text="Search",AutoSize=true,Padding=new Padding(7,8,3,0),Tag="muted"});filterbar.Controls.Add(new SearchField(FileSearch,"Search reviewed files"));KeepButton=Button("Keep selected",delegate{KeepSelected();});ExportButton=Button("Export CSV…",delegate{Export();});filterbar.Controls.AddRange(new Control[]{KeepButton,ExportButton});fileSection.Controls.Add(filterbar,0,0);Filter.SelectedIndexChanged+=delegate{PopulateFiles();};FileSearch.TextChanged+=delegate{PopulateFiles();};fileSection.Controls.Add(Card(Files,7),0,1);lists.Panel2.Controls.Add(fileSection);l.Controls.Add(lists,0,0);
             FileDetail.Multiline=false;FileDetail.TextChanged+=delegate{l.RowStyles[1].Height=FileDetail.TextLength==0?0:30;};FileDetail.Font=UiFont(8.5f);FileDetail.WordWrap=false;FileDetail.Height=26;l.Controls.Add(Card(FileDetail,6),0,1);
             TableLayoutPanel summary=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),BackColor=Color.Transparent};summary.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,72));summary.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,28));Totals.Font=UiFont(8.5f,FontStyle.Bold);Totals.Padding=new Padding(0,6,0,0);Totals.AutoSize=false;Totals.Dock=DockStyle.Fill;Totals.AutoEllipsis=true;FileCount.AutoSize=false;FileCount.Dock=DockStyle.Fill;FileCount.Font=UiFont(8.5f);FileCount.Tag="muted";FileCount.TextAlign=ContentAlignment.MiddleRight;FileCount.Padding=new Padding(0);summary.Controls.Add(Totals,0,0);summary.Controls.Add(FileCount,1,0);l.Controls.Add(summary,0,2);AddTab("Review cleanup",l);
         }
@@ -201,7 +201,12 @@ namespace SlicerCleaner
             {
                 Installation[] choices = AllVersions.Checked ? Inventory.Installations.Where(i => i.Product == selected.Product).ToArray() : new[] { selected };
                 bool shared = SharedData.Checked; if (shared) choices = choices.Concat(Inventory.Installations.Where(i => i.Product == selected.Product && i.DataOnly)).Distinct().ToArray(); bool applications = IncludeApplications.Checked; ExecutionScope scope = Simulator == null ? (ExecutionScope)new WindowsExecutionScope(selected.Product) : Simulator.Scope;
-                Plan = await Task.Run(() => CleanupWorkflow.Build(Inventory, choices, shared, scope, Cancellation.Token, Log, applications));
+                Plan = await Task.Run(() =>
+                {
+                    CleanupPlan review = CleanupWorkflow.Build(Inventory, choices, shared, scope, Cancellation.Token, Log, applications);
+                    ModelSorting.ClassifyReview(review, Cancellation.Token);
+                    return review;
+                });
                 Tabs.SelectedIndex=ReviewPage;
                 Populating = true; Roots.Items.Clear(); foreach (RootTarget root in Plan.Roots) { ListViewItem row = new ListViewItem(root.Path) { Tag = root, Checked = root.Enabled }; row.SubItems.Add(RootType(root));row.SubItems.Add(RootStatus(root)); Roots.Items.Add(row); } Populating = false;
                 Consent.Checked = false; UpdatePlanView(); Tabs.SelectedIndex = ReviewPage; foreach (string note in Plan.Notes) Log(note);foreach(RootTarget location in Plan.Roots)Log("LOCATION "+location.Path+" | "+location.Kind+" | "+location.Evidence); Status.Text = "Review ready: " + Plan.Product.Name + ". Check locations/files, then confirm only if the plan is correct.";
@@ -210,17 +215,30 @@ namespace SlicerCleaner
             catch (Exception ex) { Plan = null; Log("Review blocked: " + ex.Message); Detail.Text="Review could not be completed: "+ex.Message+"\r\nAdjust the selection/options and try Next again.";Tabs.SelectedIndex=ChoosePage; }
             finally { EndWork(); }
         }
-        private void UpdatePlanView(){if(Plan==null)return;Totals.Text=Plan.Product.Name+" · "+Plan.RemoveCount+" files / "+Bytes(Plan.RemoveBytes)+" · "+(CleanupWorkflow.Active(Plan).Length>0?CleanupWorkflow.Active(Plan).Length+" apps · ":"")+ModelArchive.Count(Plan)+" models / backups";foreach(ListViewItem row in Roots.Items){RootTarget root=(RootTarget)row.Tag;if(row.SubItems.Count>2)row.SubItems[2].Text=RootStatus(root);}PopulateFiles();RefreshActions();}
+        private void UpdatePlanView(){if(Plan==null)return;Totals.Text=Plan.Product.Name+" · "+Plan.RemoveCount+" files / "+Bytes(Plan.RemoveBytes)+" · "+(CleanupWorkflow.Active(Plan).Length>0?CleanupWorkflow.Active(Plan).Length+" apps · ":"")+ModelArchive.Count(Plan)+" protected files";foreach(ListViewItem row in Roots.Items){RootTarget root=(RootTarget)row.Tag;if(row.SubItems.Count>2)row.SubItems[2].Text=RootStatus(root);}PopulateFiles();RefreshActions();}
+        private bool MatchesFileFilter(PlanItem item)
+        {
+            switch (Filter.SelectedIndex)
+            {
+                case 1: return item.Eligible;
+                case 2: return item.ModelGroup == ModelGroup.ProjectOrBackup || item.ModelGroup == ModelGroup.PossibleRecovery;
+                case 3: return item.ModelGroup == ModelGroup.PossibleRecovery;
+                case 4: return item.ModelGroup == ModelGroup.BundledResource;
+                case 5: return !item.Eligible && item.ModelGroup == ModelGroup.Other;
+                default: return true;
+            }
+        }
         private void PopulateFiles()
         {
             Files.Items.Clear(); if (Plan == null) return; int matching = 0;
-            foreach (PlanItem i in Plan.Items)
+            foreach (PlanItem i in Plan.Items.OrderBy(ModelSorting.ReviewOrder))
             {
-                if (Filter.SelectedIndex == 1 && !i.Eligible || Filter.SelectedIndex == 2 && i.Eligible || (i.Path + " " + i.Reason).IndexOf(FileSearch.Text, StringComparison.OrdinalIgnoreCase) < 0) continue; matching++;
+                string category = ModelSorting.Label(i.ModelGroup);
+                if (!MatchesFileFilter(i) || (i.Path + " " + i.Reason + " " + category).IndexOf(FileSearch.Text, StringComparison.OrdinalIgnoreCase) < 0) continue; matching++;
                 if (Files.Items.Count >= 500) continue;
                 string relative = i.Root.SingleFile ? Path.GetFileName(i.Path) : i.Path.Substring(i.Root.Path.Length).TrimStart('\\');
                 bool secure=SecureModels.Checked&&i.Root.Enabled&&ModelArchive.IsModel(i);
-                ListViewItem row = new ListViewItem(i.Eligible ? "REMOVE" : secure?"SECURE":"KEEP") { Tag = i, ForeColor = i.Eligible ? Color.FromArgb(145, 42, 37) : Color.FromArgb(35, 95, 75) }; row.SubItems.Add(relative); row.SubItems.Add(i.Stamp == null ? "not opened" : Bytes(i.Bytes)); Files.Items.Add(row);
+                ListViewItem row = new ListViewItem(i.Eligible ? "REMOVE" : secure?"SECURE":"KEEP") { Tag = i, ForeColor = i.Eligible ? Color.FromArgb(145, 42, 37) : Color.FromArgb(35, 95, 75) }; row.SubItems.Add(category); row.SubItems.Add(relative); row.SubItems.Add(i.Stamp == null ? "—" : Bytes(i.Bytes)); Files.Items.Add(row);
             }
             FileCount.Text = Files.Items.Count==matching?matching+" items":Files.Items.Count+" of "+matching+" · export CSV for all";
         }
@@ -239,11 +257,13 @@ namespace SlicerCleaner
             try {continuation=DeferredCleanup.Capture(Plan,secure,destination);}catch(Exception ex){Log("Automatic restart continuation unavailable: "+ex.Message);}
             BeginWork(); Consent.Checked = false;bool offerRestart=false;
             try{
+            try { await SecurePresetsBeforeCleanup(Cancellation.Token); }
+            catch(Exception ex) { ShowCleanupResult(null,new IOException("Cleanup cancelled before any removal. Profile backup: "+ex.Message+" Correct the problem and try again.",ex));Log("Profile backup stopped cleanup: "+ex.Message);return; }
             try
             {
                 string log = Simulator != null ? VirtualStorage.Boundary + @"\Reports\cleanup-" + Guid.NewGuid().ToString("N") + ".log" : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"SlicerCleaner\Logs\cleanup-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N") + ".log");
                 CleanupResult result = await Task.Run(() => ModelArchive.Execute(Plan, log, secure, destination, true, Log, Cancellation.Token));
-                if(result.ModelFolder!=null)Log("Models/backups secured: "+result.SavedModelFiles+"; directly relocated: "+result.MovedModelFiles+"; safe folder: "+result.ModelFolder);
+                if(result.ModelFolder!=null)Log(ModelSorting.ArchiveSummary(result)+"Directly relocated: "+result.MovedModelFiles+"\r\nSafe folder: "+result.ModelFolder);
                 if(result.RecoveryPath!=null)Log("Protected files: "+result.ProtectedFiles+"; restored: "+result.RestoredFiles+"; package removals: "+result.RemovedPackages+"; Windows restart required: "+result.RebootRequired+"; Recovery: "+result.RecoveryPath);
                 Log((Simulator == null ? "Removal" : "Simulation") + " finished: " + result.DeletedFiles + " files, " + result.DeletedFolders + " empty folders, " + result.DeletedRegistrations + " registration(s); " + result.Failures + " failure(s); cancelled=" + result.Cancelled + ". Audit: " + result.LogPath);
                 if (Simulator != null) Log(Simulator.Storage.ReadText(log));ShowCleanupResult(result,null);
@@ -253,6 +273,21 @@ namespace SlicerCleaner
             if(offerRestart)await OfferRestart(continuation);
             }
             finally { EndWork(); }
+        }
+        private async Task SecurePresetsBeforeCleanup(CancellationToken token)
+        {
+            if (!PresetArchive.Relevant(Plan)) return;
+            CleanupPlan plan = Plan;
+            string alternative = null;
+            try { plan.SavedPresets = await Task.Run(() => PresetArchive.Prepare(plan, plan.Scope.Desktop, token)); }
+            catch (PresetDestinationException error)
+            {
+                token.ThrowIfCancellationRequested();
+                alternative = Dialogs.ChoosePresetFolder(this, Simulator != null, error.Message);
+                if (String.IsNullOrWhiteSpace(alternative)) throw new IOException("No alternative folder was selected. Desktop backup failed: "+error.Message, error);
+            }
+            if (alternative != null) plan.SavedPresets = await Task.Run(() => PresetArchive.Prepare(plan, alternative, token));
+            Log("Profile backup verified: "+plan.SavedPresets.Folder);
         }
         private async Task OfferRestart(DeferredJob job){
             try {

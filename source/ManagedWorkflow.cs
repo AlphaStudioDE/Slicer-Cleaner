@@ -103,7 +103,7 @@ namespace SlicerCleaner
             CleanupResult result=new CleanupResult{LogPath=log,RecoveryPath=recovery};ManagedPackage[] active=CleanupWorkflow.Active(plan);
             using(IDisposable auditLease=plan.Scope.Storage.Lease(Path.GetDirectoryName(log)))using(TextWriter writer=plan.Scope.OpenAudit(log)){
                 Action<string> write=delegate(string text){try{writer.WriteLine(DateTime.UtcNow.ToString("o")+" "+text);writer.Flush();}catch(Exception ex){throw new AuditWriteException(ex);}if(result.Messages.Count<5000||text.StartsWith("FINISHED",StringComparison.Ordinal))result.Messages.Add(text);if(progress!=null)progress(text);};
-                plan.Consumed=true;write("Slicer Cleaner 2.6.2 RC2 | protected Windows package workflow | Recovery: "+recovery);
+                plan.Consumed=true;write("Slicer Cleaner 2.6.2 RC3 | protected Windows package workflow | Recovery: "+recovery);
                 bool complete=true;int phase=0;
                 foreach(ManagedPackage package in active){
                     token.ThrowIfCancellationRequested();ManagedIdentity.Validate(package,plan.Product,plan.Scope);

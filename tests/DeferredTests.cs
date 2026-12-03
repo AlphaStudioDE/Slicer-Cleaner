@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Web.Script.Serialization;
 using SlicerCleaner;
 internal static class DeferredTests
 {
@@ -57,7 +59,13 @@ internal static class DeferredTests
             Simulation s=new Simulation();CleanupPlan p=Plan(s);p.Roots.Single(r=>PathRules.Same(r.Path,Data(s))).Enabled=false;PlanItem keep=p.Items.First(i=>i.Eligible);keep.Remove=false;keep.Reason="Kept by user";MemoryDeferredRuntime runtime=Runtime(s);DeferredJob job=Queue(s,p,runtime,false);Resume(s,job,runtime);assert(s.Storage.Contains(Data(s)+@"\cache\old.tmp"),"excluded data root");assert(s.Storage.Contains(keep.Path),"explicitly kept file");
         });
         test("Models added after review are secured before automatic cleanup",delegate{
-            Simulation s=new Simulation();MemoryDeferredRuntime runtime=Runtime(s);DeferredJob job=Queue(s,Plan(s),runtime);s.Storage.AddFile(Data(s)+@"\cache\late.STL","late model bytes");CleanupResult r=Resume(s,job,runtime);assert(s.Storage.ReadText(s.Scope.Storage.Entries(r.ModelFolder+@"\orca").Where(d=>s.Storage.Exists(d+@"\cache",true)).SelectMany(d=>s.Storage.Entries(d+@"\cache")).First(f=>f.EndsWith("late.STL")))=="late model bytes","new model safe copy");
+            Simulation s=new Simulation();MemoryDeferredRuntime runtime=Runtime(s);DeferredJob job=Queue(s,Plan(s),runtime);
+            string original=Data(s)+@"\cache\late.STL";
+            s.Storage.AddFile(original,"late model bytes");
+            CleanupResult r=Resume(s,job,runtime);
+            var manifest=(Dictionary<string,object>)new JavaScriptSerializer().DeserializeObject(s.Storage.ReadText(r.ModelFolder+@"\completed.json"));
+            var record=((object[])manifest["files"]).Cast<Dictionary<string,object>>().Single(file=>PathRules.Same((string)file["original"],original));
+            assert(r.Failures==0&&!s.Storage.Contains(original)&&s.Storage.ReadText((string)record["saved"])=="late model bytes","new model safe copy");
         });
         test("Still-busy model, running slicer and failed backup stop without a retry loop",delegate{
             foreach(int mode in new[]{0,1,2}){Simulation s=new Simulation();MemoryDeferredRuntime runtime=Runtime(s);DeferredJob job=Queue(s,Plan(s),runtime);if(mode==0)s.Storage.SetLocked(Data(s)+@"\projects\part.3mf",true);if(mode==1)s.Scope.SimulateRunning=true;if(mode==2)s.Storage.BeforeCopy=(a,b)=>{throw new IOException("full destination");};throws(()=>Resume(s,job,runtime),"blocked mode "+mode);assert(s.Storage.RemovedFiles==0&&runtime.Finishes==1&&runtime.Restarts==1,"no deletion/restart loop "+mode);assert(s.Storage.Contains(Data(s)+@"\projects\part.3mf"),"source model intact");throws(()=>Resume(s,job,runtime),"consumed failure does not replay");}

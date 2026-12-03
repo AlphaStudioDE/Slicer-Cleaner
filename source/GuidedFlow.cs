@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -69,18 +69,18 @@ namespace SlicerCleaner
         }
         private void UpdateModelStep(){
             ModelDestinationBox.Text=String.IsNullOrWhiteSpace(ModelDestination)?"Choose a folder for your models and backups.":ModelDestination;
-            ModelSummary.Text=Plan==null?"Review a slicer first.":ModelArchive.Count(Plan)+" model / backup file(s) found.";
+            ModelSummary.Text=Plan==null?"Review a slicer first.":ModelSorting.ReviewSummary(Plan);
         }
         private void UpdateConfirmation(){
-            if(Plan==null)return;string protection=SecureModels.Checked?"MODELS WILL BE SECURED\r\nYour models will be saved in:\r\n"+ModelDestination+"\r\n\r\nOriginals move only after their copies are checked.":"MODELS REMAIN PROTECTED\r\nRecognized models are kept or secured in recovery copies.";
-            ConfirmationText.Text=Plan.Product.Name+"\r\n\r\n"+Plan.Roots.Count(r=>r.Enabled)+" selected location(s)\r\n"+Plan.RemoveCount+" reviewed non-model file(s) · "+Bytes(Plan.RemoveBytes)+"\r\n"+(CleanupWorkflow.Active(Plan).Length>0?CleanupWorkflow.Active(Plan).Length+" application(s) selected for removal\r\n\r\n":"\r\n")+protection+"\r\n\r\nSettings, cache, databases, sessions and embedded projects in the selected locations will be permanently removed.\r\n"+(DeferredCleanup.HasPending(Plan)?"Some locations are busy. A separate restart approval may be offered after this attempt.\r\n":"")+"\r\n"+(Simulator!=null?"SIMULATION ONLY: all files, copies and removals exist in RAM.":"Select the consent checkbox, then Clean now. A final confirmation appears before any cleanup.");
+            if(Plan==null)return;string protection=SecureModels.Checked?"FILES TO SECURE\r\n"+ModelSorting.ReviewSummary(Plan)+"\r\n\r\nArchive location:\r\n"+ModelDestination+"\r\n\r\nProjects, possible recovery files and confirmed slicer resources go into separate folders. Originals move only after their copies are checked.":"MODELS REMAIN PROTECTED\r\nRecognized models are kept or secured in recovery copies.";
+            ConfirmationText.Text=Plan.Product.Name+"\r\n\r\n"+Plan.Roots.Count(r=>r.Enabled)+" selected location(s)\r\n"+Plan.RemoveCount+" reviewed non-model file(s) · "+Bytes(Plan.RemoveBytes)+"\r\n"+(CleanupWorkflow.Active(Plan).Length>0?CleanupWorkflow.Active(Plan).Length+" application(s) selected for removal\r\n\r\n":"\r\n")+protection+"\r\n\r\n"+(PresetArchive.Supported(Plan.Product)?PresetArchive.BackupNotice(Plan)+"\r\n\r\n":"")+"Settings, cache, databases, sessions and embedded projects in the selected locations will be permanently removed.\r\n"+(DeferredCleanup.HasPending(Plan)?"Some locations are busy. A separate restart approval may be offered after this attempt.\r\n":"")+"\r\n"+(Simulator!=null?"SIMULATION ONLY: all files, copies and removals exist in RAM.":"Select the consent checkbox, then Clean now. A final confirmation appears before any cleanup.");
         }
         private void BuildModelsTab(){
-            TableLayoutPanel page=PageLayout(6,40,62,65,54,80,-1);
+            TableLayoutPanel page=PageLayout(6,40,62,78,54,80,-1);
             page.Controls.Add(Info("Choose where to keep your models before cleanup."),0,0);
             page.Controls.Add(Card(SecureModels,14),0,1);page.Controls.Add(Card(ModelSummary,14),0,2);
             FlowLayoutPanel action=Flow();ChooseFolderButton=Button("Choose safe folder…",delegate{PickModelDestination();});((SurfaceButton)ChooseFolderButton).Role=ButtonRole.Primary;action.Controls.Add(ChooseFolderButton);page.Controls.Add(action,0,3);page.Controls.Add(Card(ModelDestinationBox,14),0,4);
-            page.Controls.Add(Info("Choose a folder outside the slicer’s locations. Next opens the final summary."),0,5);AddTab("Protect models",page);
+            page.Controls.Add(Info("Choose a folder outside the slicer’s locations. Confirmed slicer resources will be saved separately."),0,5);AddTab("Protect models",page);
         }
         private void BuildConfirmationTab(){
             TableLayoutPanel page=PageLayout(3,45,-1,74);page.Controls.Add(Info("Check the summary, then approve cleanup when you are ready."),0,0);page.Controls.Add(Card(ConfirmationText,18),0,1);SurfaceCard consent=Card(Consent,16);consent.Tinted=true;page.Controls.Add(consent,0,2);AddTab("Confirm",page);
@@ -91,7 +91,8 @@ namespace SlicerCleaner
         }
         private void ShowCleanupResult(CleanupResult result,Exception failure){
             if(failure!=null){ResultTitle.Text="Cleanup stopped";ResultText.Text=failure.Message+"\r\n\r\nRead the activity before retrying. Completed safe copies and recovery reports are retained."+(Plan!=null&&Plan.SavedModels!=null?"\r\n\r\nSecured model folder:\r\n"+Plan.SavedModels.Folder:"");}
-            else{ResultTitle.Text=result.Cancelled?"Cleanup stopped safely":result.Failures>0?"Finished with items to review":Simulator!=null?"Simulation complete":"Cleanup complete";ResultText.Text=result.DeletedFiles+" file(s) removed\r\n"+result.DeletedFolders+" empty folder(s) removed\r\n"+(result.RemovedPackages>0?result.RemovedPackages+" application(s) removed\r\n":result.DeletedRegistrations>0?"Application cleanup completed\r\n":"")+result.SavedModelFiles+" model / backup file(s) secured\r\n"+result.Failures+" issue(s) to review\r\n\r\n"+(result.ModelFolder==null?"":"Model archive:\r\n"+result.ModelFolder+"\r\n\r\n")+(result.RecoveryPath==null?"":"Additional recovery copies:\r\n"+result.RecoveryPath+"\r\n\r\n")+"Activity log:\r\n"+result.LogPath+"\r\n\r\n"+(Simulator!=null?"Your real files were not accessed. This result describes virtual RAM-only data.":"Open the activity for any files left in place or a separate restart request.");}
+            else{ResultTitle.Text=result.Cancelled?"Cleanup stopped safely":result.Failures>0?"Finished with items to review":Simulator!=null?"Simulation complete":"Cleanup complete";ResultText.Text=result.DeletedFiles+" file(s) removed\r\n"+result.DeletedFolders+" empty folder(s) removed\r\n"+(result.RemovedPackages>0?result.RemovedPackages+" application(s) removed\r\n":result.DeletedRegistrations>0?"Application cleanup completed\r\n":"")+ModelSorting.ArchiveSummary(result)+result.Failures+" issue(s) to review\r\n\r\n"+(result.ModelFolder==null?"":"Model archive:\r\n"+result.ModelFolder+"\r\n\r\n")+(result.RecoveryPath==null?"":"Additional recovery copies:\r\n"+result.RecoveryPath+"\r\n\r\n")+"Activity log:\r\n"+result.LogPath+"\r\n\r\n"+(Simulator!=null?"Your real files were not accessed. This result describes virtual RAM-only data.":"Open the activity for any files left in place or a separate restart request.");}
+            if(Plan!=null&&Plan.SavedPresets!=null)ResultText.AppendText("\r\n\r\nProfile backup:\r\n"+Plan.SavedPresets.Folder);
             Tabs.SelectedIndex=ResultPage;Status.Text=failure!=null?"Read Activity for details.":result.Failures>0?"Some items need attention. Open Activity.":Simulator!=null?"Simulation finished. Your real files were untouched.":"Finished. Your models are protected.";
         }
     }

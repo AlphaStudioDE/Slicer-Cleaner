@@ -11,7 +11,7 @@ internal static class ModelArchiveTests
     private static CleanupPlan Plan(Simulation s){return PlanBuilder.Build(s.Inventory,new[]{s.Inventory.Installations.First(i=>i.Product.Id=="orca")},true,s.Scope,CancellationToken.None,null);}
     private static CleanupResult Run(Simulation s,CleanupPlan p,bool enabled=true,string destination=null){return ModelArchive.Execute(p,VirtualStorage.Boundary+@"\Reports\"+Guid.NewGuid().ToString("N")+".log",enabled,destination??Safe,true,null,CancellationToken.None);}
     private static string Model(Simulation s){return s.Inventory.Bases["Roaming"]+@"\OrcaSlicer\projects\part.3mf";}
-    private sealed class Dialogs:ICleanupDialogs {public string Path=Safe;public bool Approve=true;public bool ApproveRestart=true;public int Folders,Confirmations;public string Order="";public string ChooseModelFolder(IWin32Window owner,bool simulation){Folders++;Order+="folder;";if(!simulation)throw new Exception("Only virtual UI tests");return Path;}public bool Confirm(IWin32Window owner,string message,string title){Confirmations++;Order+="confirm;";return title=="Approve restart and automatic continuation"?ApproveRestart:Approve;}}
+    private sealed class Dialogs:ICleanupDialogs {public string Path=Safe;public string PresetPath=Safe;public bool Approve=true;public bool ApproveRestart=true;public int Folders,PresetFolders,Confirmations;public string Order="";public string ChooseModelFolder(IWin32Window owner,bool simulation){Folders++;Order+="folder;";if(!simulation)throw new Exception("Only virtual UI tests");return Path;}public string ChoosePresetFolder(IWin32Window owner,bool simulation,string error){if(!simulation)throw new Exception("Only virtual UI tests");PresetFolders++;return PresetPath;}public bool Confirm(IWin32Window owner,string message,string title){Confirmations++;Order+="confirm;";return title=="Approve restart and automatic continuation"?ApproveRestart:Approve;}}
     private sealed class Context:SynchronizationContext {private readonly Control Anchor;public Context(Control c){Anchor=c;}public override SynchronizationContext CreateCopy(){return this;}public override void Post(SendOrPostCallback callback,object state){Anchor.BeginInvoke(new Action(delegate{SynchronizationContext.SetSynchronizationContext(this);callback(state);}));}}
     private static T Field<T>(MainForm f,string name){return (T)typeof(MainForm).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);}
     private static void Handles(Control c){try{GC.KeepAlive(c.Handle);}catch(System.ComponentModel.Win32Exception ex){throw new Exception("Window handle diagnostic: "+c.GetType().Name+" size="+c.Size+" textLength="+c.Text.Length+" native="+ex.NativeErrorCode,ex);}foreach(Control child in c.Controls)Handles(child);}
@@ -19,6 +19,74 @@ internal static class ModelArchiveTests
     private static void Pump(MainForm f){var watch=System.Diagnostics.Stopwatch.StartNew();while(Field<bool>(f,"Busy")&&watch.ElapsedMilliseconds<15000){Application.DoEvents();Thread.Sleep(2);}Application.DoEvents();if(Field<bool>(f,"Busy"))throw new Exception("Virtual UI did not finish");}
     private static void Review(MainForm f){Handles(f);foreach(ListViewItem row in Field<ListView>(f,"Found").Items)if(((Installation)row.Tag).Product.Id=="orca")row.Selected=true;Invoke(f,"Review");Pump(f);Invoke(f,"Next");Pump(f);Field<CheckBox>(f,"Consent").Checked=true;}
     public static void Run(Action<string,Action> test,Action<bool,string> assert,Action<Action,string> throws){
+        test("Profile backup retries once outside Desktop and stops if the retry fails",delegate{
+            foreach(bool failAgain in new[]{false,true}){
+                var s=new Simulation();string profile=PresetArchiveTests.AddProfile(s,"orca");
+                s.Storage.BeforeDirectoryCreate=path=>{
+                    if(PathRules.Within(path,s.Scope.Desktop)||failAgain&&PathRules.Within(path,Safe))throw new IOException("Simulated destination denied");
+                };
+                var dialogs=new Dialogs();
+                using(MainForm f=new MainForm(s,dialogs)){
+                    Review(f);Field<CheckBox>(f,"SecureModels").Checked=false;Field<CheckBox>(f,"Consent").Checked=true;
+                    Invoke(f,"Clean");Pump(f);CleanupPlan plan=Field<CleanupPlan>(f,"Plan");
+                    assert(dialogs.PresetFolders==1&&dialogs.Confirmations==1,"one retry with no automatic restart");
+                    if(failAgain)assert(plan.SavedPresets==null&&s.Storage.RemovedFiles==0&&s.Storage.Contains(profile),"both failures leave original files intact");
+                    else assert(plan.SavedPresets!=null&&PathRules.Within(plan.SavedPresets.Folder,Safe)&&s.Storage.RemovedFiles>0,"verified alternate destination permits cleanup");
+                    assert(s.Storage.Contains(Model(s)),"model protection remains independent");
+                }
+            }
+        });
+        test("Official resource classification requires product, installation path, length and exact bytes",delegate{
+            Product product=Catalog.Get("snapmaker-orca");
+            string rootPath=VirtualStorage.Boundary+@"\Programs\Snapmaker_Orca";
+            var root=new RootTarget{Product=product,Path=rootPath,Kind=RootKind.Installation};
+            var item=new PlanItem{Root=root,Path=rootPath+@"\resources\calib\filament_flow\flowrate-test-pass1.3mf"};
+            var fingerprint=new FileStamp{Length=151525,Links=1,Hash="boYoDvbdkS3Ev4xesA0LIdIY90d0YC6xDHPDblzCql8="};
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.BundledResource,"exact reference from official Snapmaker Orca Windows v2.4.1");
+            fingerprint.Length--;
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.ProjectOrBackup,"wrong length preserved as a project candidate");
+            fingerprint.Length++;
+            root.Kind=RootKind.Data;
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.ProjectOrBackup,"identical file in a data folder stays with projects");
+            root.Kind=RootKind.Installation;root.Product=Catalog.Get("cura");
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.ProjectOrBackup,"another product cannot borrow the reference");
+            root.Product=product;fingerprint.Links=2;
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.ProjectOrBackup,"shared hard link stays with projects");
+            fingerprint.Links=1;
+            item.Path=rootPath+@"\projects\flowrate-test-pass1.3mf";
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.ProjectOrBackup,"same name and bytes elsewhere stay with projects");
+        });
+        test("Exact factory resources can live outside the resources folder",delegate{
+            string rootPath=VirtualStorage.Boundary+@"\Programs\ideaMaker";
+            var root=new RootTarget{Product=Catalog.Get("ideamaker"),Path=rootPath,Kind=RootKind.Installation};
+            var item=new PlanItem{Root=root,Path=rootPath+@"\test_models\20mm_Calibration_Box.stl"};
+            var fingerprint=new FileStamp{Length=684,Links=1,Hash="Ppkxd1PjUGC1gmFqQ5xJEsoUNaNrJPBgL/sFD2s/hag="};
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.BundledResource,"exact official ideaMaker sample");
+            item.Path=rootPath+@"\test_models\20mm_Calibration_Box.stl.bak";
+            assert(ModelSorting.ForArchive(item,fingerprint)==ModelGroup.PossibleRecovery,"a compound backup name cannot inherit the reference");
+        });
+        test("Modified factory-path models and autosaves stay protected in their archive groups",delegate{
+            var s=new Simulation();
+            Registration registration=s.Add("snapmaker-orca","Snapmaker Orca 2.4.1","Snapmaker_Orca");
+            s.Inventory.Installations.Clear();Discovery.MatchRegistrations(s.Inventory);
+            string model=registration.InstallPath+@"\resources\calib\filament_flow\flowrate-test-pass1.3mf";
+            string backup=s.Inventory.Bases["Roaming"]+@"\Snapmaker_Orca\autosave\unfinished.3mf.tmp";
+            s.Storage.AddBytes(model,new byte[151525]);
+            s.Storage.AddFile(backup,"unfinished project bytes");
+            CleanupPlan plan=PlanBuilder.Build(s.Inventory,new[]{s.Inventory.Installations.Single(i=>i.Registration==registration)},true,s.Scope,CancellationToken.None,null);
+            ModelSorting.ClassifyReview(plan,CancellationToken.None);
+            PlanItem edited=plan.Items.Single(i=>i.Path==model), autosave=plan.Items.Single(i=>i.Path==backup);
+            assert(edited.ModelGroup==ModelGroup.ProjectOrBackup&&!edited.Remove,"same path and size with different bytes stays protected");
+            assert(autosave.ModelGroup==ModelGroup.PossibleRecovery&&!autosave.Remove,"possible autosave identified and protected");
+            assert(ModelSorting.ReviewOrder(autosave)<ModelSorting.ReviewOrder(edited),"possible recovery is shown before other projects");
+            CleanupResult result=Run(s,plan);
+            ModelArchiveEntry saved=plan.SavedModels.Files.Single(e=>e.Original==backup);
+            assert(result.Failures==0&&result.SavedRecoveryFiles>=1&&result.SavedBundledFiles==0,"separate counts in the result");
+            assert(saved.Saved.Contains(@"\Possible recovery\")&&s.Storage.ReadText(saved.Saved)=="unfinished project bytes","autosave copied to the recovery group");
+            ModelArchiveEntry modified=plan.SavedModels.Files.Single(e=>e.Original==model);
+            assert(modified.Saved.Contains(@"\Projects and backups\")&&s.Storage.FingerprintForCopy(modified.Saved,CancellationToken.None).Hash==modified.Hash,"modified model copied and verified");
+            assert(s.Storage.ReadText(result.ModelFolder+@"\completed.json").Contains("Possible recovery"),"archive manifest records file categories");
+        });
         foreach(string extension in new[]{"rvwj","fcode","nxs","3dprint","ctl","zpr","zbd","mjpddd","sladdd","bpz","bpf","ctm","xmlddd","model","catpart","catproduct","f4x","rpproj","3cp","vxd","vxp","ast","asat","asab","cgr","catdrawing","ipt","iam","jt","psm","xcgm","exp","session","sbf"})foreach(bool safeguard in new[]{false,true}){string ext=extension;bool enabled=safeguard;test((ext=="sbf"?"Ackuretta SOL print job":new[]{"vxd","vxp","ast","asat","asab","cgr","catdrawing","ipt","iam","jt","psm","xcgm","exp","session"}.Contains(ext)?"VoxelDance documented native model/project":ext=="3cp"?"XYZprint native model/project":ext=="rpproj"?"Envision One RP native project":ext=="nxs"?"NexaX scene":ext=="rvwj"||ext=="fcode"?"REALvision native workspace/print output":"3D Sprint model/project/build")+" survives cleanup and compound backup / "+ext+" / archive="+enabled,delegate{
             Simulation s=new Simulation();string root=s.Inventory.Bases["Roaming"]+@"\OrcaSlicer";
             var models=new System.Collections.Generic.Dictionary<string,string>{{root+@"\cache\project."+ext,"SYNTHETIC NATIVE "+ext+" MODEL DATA"},{root+@"\cache\project."+ext.ToUpperInvariant()+".tmp","SYNTHETIC NATIVE BACKUP "+ext}};

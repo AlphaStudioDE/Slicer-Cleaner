@@ -179,6 +179,7 @@ internal static class TestRunner
         AutomaticTests.Run(Case, Assert, Throws);
         ManagedTests.Run(Case, Assert, Throws);
         ModelArchiveTests.Run(Case, Assert, Throws);
+        PresetArchiveTests.Run(Case, Assert, Throws);
         DeferredTests.Run(Case, Assert, Throws);
         AuditRegressionTests.Baseline(Case, Assert, Throws);
         HardeningTests.Run(Case, Assert, Throws);

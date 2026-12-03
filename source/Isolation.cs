@@ -25,6 +25,8 @@ namespace SlicerCleaner
         public abstract IStorage Storage { get; }
         public abstract IPackageRuntime Packages {get;}
         public abstract string LocalData {get;}
+        internal abstract string RoamingData {get;}
+        internal abstract string Desktop {get;}
         protected abstract IEnumerable<string> CleanerLocations {get;}
         public void AssertCleanupIsolation(string path){
             foreach(string own in CleanerLocations)if(PathRules.Within(path,own)||PathRules.Within(own,path))throw new IOException("Slicer Cleaner application, logs and recovery storage cannot be cleanup targets.");
@@ -51,6 +53,8 @@ namespace SlicerCleaner
         private IPackageRuntime PackageBackend;
         public override IPackageRuntime Packages {get {RuntimeIsolation.RequireProductionAccess();return PackageBackend??(PackageBackend=new WindowsPackageRuntime());}}
         public override string LocalData {get {RuntimeIsolation.RequireProductionAccess();return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);}}
+        internal override string RoamingData {get {RuntimeIsolation.RequireProductionAccess();return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);}}
+        internal override string Desktop {get {RuntimeIsolation.RequireProductionAccess();return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);}}
         protected override IEnumerable<string> CleanerLocations {get {RuntimeIsolation.RequireProductionAccess();return new[]{Path.GetDirectoryName(typeof(WindowsExecutionScope).Assembly.Location),Path.Combine(LocalData,"SlicerCleaner"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"SlicerCleaner")};}}
         public override void AssertModelDestination(string path){
             RuntimeIsolation.RequireProductionAccess();base.AssertModelDestination(path);
@@ -104,6 +108,8 @@ namespace SlicerCleaner
         public readonly MemoryPackageRuntime PackageBackend;
         public override IPackageRuntime Packages {get{return PackageBackend;}}
         public override string LocalData {get{return VirtualStorage.Boundary+@"\AppData\Local";}}
+        internal override string RoamingData {get{return VirtualStorage.Boundary+@"\AppData\Roaming";}}
+        internal override string Desktop {get{return VirtualStorage.Boundary+@"\Desktop";}}
         protected override IEnumerable<string> CleanerLocations {get{return new[]{VirtualStorage.Boundary+@"\Programs\Slicer Cleaner",Path.Combine(LocalData,"SlicerCleaner"),VirtualStorage.Boundary+@"\ProgramData\SlicerCleaner"};}}
         public override IStorage Storage { get { return Memory; } }
         public override bool IsFixture { get { return true; } }

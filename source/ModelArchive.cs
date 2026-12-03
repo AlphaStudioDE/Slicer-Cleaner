@@ -13,7 +13,7 @@ namespace SlicerCleaner
         public string Original {get;internal set;} public string Saved {get;internal set;} public string Hash {get;internal set;}
         public long Bytes {get;internal set;} public string Status {get;internal set;}
         public bool KeepOriginal {get;internal set;}
-        internal RootTarget Root; internal FileStamp SourceStamp; internal bool InstallerOwned;
+        internal RootTarget Root; internal FileStamp SourceStamp; internal bool InstallerOwned; internal ModelGroup Group;
     }
     public sealed class ModelArchiveReceipt
     {
@@ -60,7 +60,7 @@ namespace SlicerCleaner
             foreach(RootTarget root in plan.Roots){plan.AssertAuthorized(root);if(root.Enabled)SafetyChecks.RootIdentity(root,plan.Scope);if(root.Kind==RootKind.ManagedPayload)ManagedIdentity.AssertPayload(root,plan.Scope);else {plan.Scope.AssertTarget(root.Path);if(root.Enabled)ResidueDiscovery.ValidateProof(root,plan.Scope,token);}}
             foreach(ManagedPackage package in CleanupWorkflow.Active(plan)){ManagedPackage current=plan.Scope.Packages.Lookup(package,token);if(current!=null&&current.Binding()!=package.Binding())throw new IOException("Windows package identity changed; review again.");}
         }
-        private static object Manifest(ModelArchiveReceipt receipt,string state){return new{version="2.6",state=state,product=receipt.Plan.Product.Id,createdUtc=DateTime.UtcNow,files=receipt.Records.Select(x=>new{original=x.Original,saved=x.Saved,sha256Base64=x.Hash,bytes=x.Bytes,status=x.Status,installerOwned=x.InstallerOwned,keepOriginal=x.KeepOriginal}).ToArray()};}
+        private static object Manifest(ModelArchiveReceipt receipt,string state){return new{version="2.6",state=state,product=receipt.Plan.Product.Id,createdUtc=DateTime.UtcNow,files=receipt.Records.Select(x=>new{original=x.Original,saved=x.Saved,sha256Base64=x.Hash,bytes=x.Bytes,category=ModelSorting.Label(x.Group),status=x.Status,installerOwned=x.InstallerOwned,keepOriginal=x.KeepOriginal}).ToArray()};}
         private static void Journal(ModelArchiveReceipt receipt,string name,string state){receipt.Plan.Scope.Storage.WriteNewFile(Path.Combine(receipt.Folder,name),Encoding.UTF8.GetBytes(new JavaScriptSerializer{MaxJsonLength=16777216}.Serialize(Manifest(receipt,state))));}
         public static ModelArchiveReceipt Prepare(CleanupPlan plan,string destination,Action<string> progress,CancellationToken token){return Prepare(plan,destination,progress,token,false);}
         private static ModelArchiveReceipt Prepare(CleanupPlan plan,string destination,Action<string> progress,CancellationToken token,bool holdCopies){
@@ -80,12 +80,13 @@ namespace SlicerCleaner
                         token.ThrowIfCancellationRequested();RootTarget root=plan.Roots.First(r=>r.Enabled&&PathRules.Same(r.Path,model.Root.Path));
                         FileStamp stamp=Fingerprint(plan.Scope,model.Path,token);int index=plan.Roots.IndexOf(root);
                         string relative=root.SingleFile?Path.GetFileName(model.Path):model.Path.Substring(root.Path.Length).TrimStart('\\');
-                        string saved=Path.Combine(receipt.Folder,plan.Product.Id,"Source-"+(index+1).ToString("D3"),relative);
+                        ModelGroup group=ModelSorting.ForArchive(model,stamp);
+                        string saved=Path.Combine(receipt.Folder,ModelSorting.Label(group),plan.Product.Id,"Source-"+(index+1).ToString("D3"),relative);
                         if(!PathRules.Within(saved,receipt.Folder))throw new IOException("Model relative path escaped the destination.");
                         plan.Scope.Storage.EnsureDirectory(Path.GetDirectoryName(saved));plan.Scope.Storage.CopyVerified(model.Path,saved,stamp,token);
                         bool installerOwned=plan.Roots.Any(r=>r.Kind==RootKind.ManagedPayload&&PathRules.Within(model.Path,r.Path));
-                        receipt.Records.Add(new ModelArchiveEntry{Original=model.Path,Saved=saved,Hash=stamp.Hash,Bytes=stamp.Length,SourceStamp=stamp,Root=root,InstallerOwned=installerOwned,KeepOriginal=explicitlyKept.Contains(PathRules.Normalize(model.Path))||!installerOwned&&stamp.Links>1,Status=installerOwned?"Verified copy; Windows owns the original":"Verified copy; original ready for relocation"});
-                        if(progress!=null)progress("MODEL SECURED "+model.Path+" -> "+saved);
+                        receipt.Records.Add(new ModelArchiveEntry{Original=model.Path,Saved=saved,Hash=stamp.Hash,Bytes=stamp.Length,SourceStamp=stamp,Root=root,Group=group,InstallerOwned=installerOwned,KeepOriginal=explicitlyKept.Contains(PathRules.Normalize(model.Path))||!installerOwned&&stamp.Links>1,Status=installerOwned?"Verified copy; Windows owns the original":"Verified copy; original ready for relocation"});
+                        if(progress!=null)progress("FILE SECURED ["+ModelSorting.Label(group)+"] "+model.Path+" -> "+saved);
                     }
                     receipt.IndexRecords();receipt.ReadLease=plan.Scope.Storage.HoldRead(receipt.Records.Select(e=>e.Saved));
                     receipt.Validate(token);List<PlanItem> check=Collect(plan,token);
@@ -101,7 +102,7 @@ namespace SlicerCleaner
                         receipt.ValidateEntry(entry,plan.Scope,token);
                         if(entry.KeepOriginal)entry.Status=entry.SourceStamp.Links>1?"Verified safe copy; shared hard-linked original kept":"Verified safe copy; original explicitly kept by user";
                         else if(!entry.InstallerOwned){plan.Scope.Storage.RemoveRelocatedModel(receipt,entry,plan.Scope,token);entry.Status="Moved to safe folder";if(entry.Root.SingleFile)entry.Root.Existed=false;}
-                        plan.Scope.Storage.WriteNewFile(Path.Combine(receipt.Folder,"saved-"+(completed++).ToString("D6")+".json"),Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new{original=entry.Original,saved=entry.Saved,sha256Base64=entry.Hash,bytes=entry.Bytes,status=entry.Status})));
+                        plan.Scope.Storage.WriteNewFile(Path.Combine(receipt.Folder,"saved-"+(completed++).ToString("D6")+".json"),Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new{original=entry.Original,saved=entry.Saved,sha256Base64=entry.Hash,bytes=entry.Bytes,category=ModelSorting.Label(entry.Group),status=entry.Status})));
                     }
                     Journal(receipt,"completed.json","Models secured. Originals moved where directly writable; installer-owned originals are handled by Windows.");
                 }
@@ -110,12 +111,14 @@ namespace SlicerCleaner
             }catch{if(receipt.ReadLease!=null){receipt.ReadLease.Dispose();receipt.ReadLease=null;}plan.Consumed=true;throw;}
         }
         public static CleanupResult Execute(CleanupPlan plan,string log,bool enabled,string destination,bool registrations,Action<string> progress,CancellationToken token){
+            using(IDisposable presets=PresetArchive.Guard(plan,token)){
             ModelArchiveReceipt receipt=enabled?Prepare(plan,destination,progress,token,true):null;
             try{
                 CleanupResult result=CleanupWorkflow.Execute(plan,log,registrations,progress,token);
-                if(receipt!=null){result.ModelFolder=receipt.Folder;result.SavedModelFiles=receipt.Files.Count;result.MovedModelFiles=receipt.Files.Count(x=>x.Status=="Moved to safe folder");result.Messages.Add("MODELS SECURED "+receipt.Files.Count+" | "+receipt.Folder);}
+                if(receipt!=null){result.ModelFolder=receipt.Folder;result.SavedModelFiles=receipt.Files.Count;result.MovedModelFiles=receipt.Files.Count(x=>x.Status=="Moved to safe folder");result.SavedBundledFiles=receipt.Files.Count(x=>x.Group==ModelGroup.BundledResource);result.SavedRecoveryFiles=receipt.Files.Count(x=>x.Group==ModelGroup.PossibleRecovery);result.Messages.Add("FILES SECURED "+receipt.Files.Count+" | "+receipt.Folder);}
                 return result;
             }finally{if(receipt!=null&&receipt.ReadLease!=null){receipt.ReadLease.Dispose();receipt.ReadLease=null;}}
+            }
         }
     }
 }

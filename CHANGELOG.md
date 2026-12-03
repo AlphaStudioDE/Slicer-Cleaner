@@ -1,5 +1,20 @@
 # Changes
 
+## 2.6.2 RC3
+
+### Recover your presets before a fresh install
+
+A clean reinstall can cost you months of tuning. RC3 saves recognized presets before cleanup and groups bundled slicer resources separately so your own projects are easier to find.
+
+- **19 slicers** have rules for preparing same-slicer import files where the saved layout permits it. These include ZIP, INI and Cura profiles.
+- **15 more** have manual recovery rules for matching original files. Some rely on folder and filename hints.
+- Backups start on the Desktop. If writing or verification fails, choose another folder. A failed retry stops cleanup.
+- The resource index contains 16,196 signatures. Matching bundled files remain protected.
+
+Read the recovery notes in your backup. Keep originals private. Export database, browser and cloud presets separately. Native import compatibility and installer lifecycle testing remain pending.
+
+**Windows 10/11 x64 test release.** The installer is unsigned. Check its SHA-256 against SHA256SUMS.txt. Both isolated configurations passed 915 RAM scenarios and 15 GUI cases each.
+
 ## 2.6.2 RC2 - utility filtering and Cleaner storage protection
 
 - Exclude slicer cleaner, cleanup and uninstaller utilities from unknown-slicer

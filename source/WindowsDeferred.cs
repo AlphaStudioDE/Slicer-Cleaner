@@ -163,7 +163,7 @@ namespace SlicerCleaner
                 DeferredJob job=runtime.Load(id);
                 if(job.BootId==runtime.BootId)return 0;
                 CleanupResult result=DeferredCleanup.Resume(id,runtime,new WindowsExecutionScope(Catalog.Get(job.ProductId)),new WindowsRegistrationStore(),null,CancellationToken.None);
-                System.Windows.Forms.MessageBox.Show("Restart cleanup finished.\r\n\r\n"+result.DeletedFiles+" file(s) removed\r\n"+result.RemovedPackages+" application(s) removed\r\n"+result.SavedModelFiles+" model / backup file(s) secured\r\n"+result.Failures+" issue(s) to review\r\n\r\n"+(String.IsNullOrEmpty(result.ModelFolder)?"":"Model folder:\r\n"+result.ModelFolder+"\r\n\r\n")+"Activity log:\r\n"+result.LogPath,"Slicer Cleaner — restart cleanup complete");return result.Failures==0?0:1;
+                System.Windows.Forms.MessageBox.Show("Restart cleanup finished.\r\n\r\n"+result.DeletedFiles+" file(s) removed\r\n"+result.RemovedPackages+" application(s) removed\r\n"+ModelSorting.ArchiveSummary(result)+result.Failures+" issue(s) to review\r\n\r\n"+(String.IsNullOrEmpty(result.ModelFolder)?"":"Model folder:\r\n"+result.ModelFolder+"\r\n\r\n")+"Activity log:\r\n"+result.LogPath,"Slicer Cleaner — restart cleanup complete");return result.Failures==0?0:1;
             }catch(Exception ex){
                 string report="Automatic cleanup stopped: "+ex.Message+". Create a fresh review. Protected copies retained.";
                 try{runtime.Finish(id,report);}catch{try{runtime.Unregister(id);}catch{ }}

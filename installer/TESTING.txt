@@ -1,4 +1,4 @@
-Slicer Cleaner 2.6.2 RC2 - test release
+Slicer Cleaner 2.6.2 RC3 - test release
 Damian Brokowski (AlphaStudioDE)
 
 This package installs Slicer Cleaner and the separate memory-only simulator.

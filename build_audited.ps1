@@ -8,12 +8,13 @@ if(Test-Path -LiteralPath $buildRoot){throw 'A fresh output directory is require
 New-Item -ItemType Directory -Path $buildRoot | Out-Null
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $sources=@(Get-ChildItem -LiteralPath (Join-Path $taskRoot 'source') -Filter '*.cs' | Sort-Object Name | ForEach-Object FullName)
-$tests=@('TestRunner.cs','ExpansionTests.cs','AutomaticTests.cs','ManagedTests.cs','ModelArchiveTests.cs','DeferredTests.cs','AuditRegressionTests.cs','HardeningTests.cs') | ForEach-Object {Join-Path $taskRoot ('tests\'+$_)}
+$tests=@('TestRunner.cs','ExpansionTests.cs','AutomaticTests.cs','ManagedTests.cs','ModelArchiveTests.cs','DeferredTests.cs','AuditRegressionTests.cs','HardeningTests.cs','PresetArchiveTests.cs') | ForEach-Object {Join-Path $taskRoot ('tests\'+$_)}
 $catalog=Join-Path $taskRoot 'data\slicer-catalog.json'
+$bundledModels=Join-Path $taskRoot 'data\bundled-models.tsv'
 $icon=Join-Path $taskRoot 'source\SlicerCleaner.ico'
 $proof=Join-Path $taskRoot 'tests\GuidedRenderProof.cs'
 $smoke=Join-Path $taskRoot 'tests\GuiSmoke.cs'
-$inputs=@($sources)+@($tests)+@($catalog,$icon,$proof,$smoke,(Join-Path $taskRoot 'source\app.manifest'),(Join-Path $taskRoot 'source\simulator.manifest'),(Join-Path $taskRoot 'source\SlicerCleaner.exe.config'),(Join-Path $taskRoot 'build.ps1'),(Join-Path $taskRoot 'build_audited.ps1'))
+$inputs=@($sources)+@($tests)+@($catalog,$bundledModels,$icon,$proof,$smoke,(Join-Path $taskRoot 'source\app.manifest'),(Join-Path $taskRoot 'source\simulator.manifest'),(Join-Path $taskRoot 'source\SlicerCleaner.exe.config'),(Join-Path $taskRoot 'build.ps1'),(Join-Path $taskRoot 'build_audited.ps1'))
 $before=@{};foreach($path in $inputs){$before[$path]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}
 $versionMatch=[regex]::Match([IO.File]::ReadAllText((Join-Path $taskRoot 'source\BuildInfo.cs')),'AssemblyVersion\("([0-9.]+)"\)')
 if(-not $versionMatch.Success){throw 'Assembly version missing'}
@@ -21,7 +22,7 @@ foreach($name in @('app.manifest','simulator.manifest')){
  $identity=[xml][IO.File]::ReadAllText((Join-Path $taskRoot ('source\'+$name)))
  if([string]$identity.assembly.assemblyIdentity.version -ne $versionMatch.Groups[1].Value){throw 'Manifest and assembly versions differ'}
 }
-$common=@('/nologo','/codepage:65001','/warn:4','/warnaserror+','/optimize+','/platform:anycpu','/langversion:5','/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Management.dll','/r:System.Xml.dll','/r:Microsoft.CSharp.dll',('/resource:'+$catalog+',SlicerCleaner.Catalog.json'),('/resource:'+$icon+',SlicerCleaner.AppIcon.ico'),('/win32icon:'+$icon))
+$common=@('/nologo','/codepage:65001','/warn:4','/warnaserror+','/optimize+','/platform:anycpu','/langversion:5','/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll','/r:System.IO.Compression.dll','/r:System.Security.dll','/r:System.Management.dll','/r:System.Xml.dll','/r:Microsoft.CSharp.dll',('/resource:'+$catalog+',SlicerCleaner.Catalog.json'),('/resource:'+$bundledModels+',SlicerCleaner.BundledModels.tsv'),('/resource:'+$icon+',SlicerCleaner.AppIcon.ico'),('/win32icon:'+$icon))
 
 & $compiler @common '/target:winexe' ('/win32manifest:'+(Join-Path $taskRoot 'source\app.manifest')) ('/out:'+(Join-Path $buildRoot 'SlicerCleaner.exe')) @sources
 if($LASTEXITCODE -ne 0){throw 'Native candidate compilation failed'}
@@ -62,7 +63,7 @@ $proofLines | Set-Content -LiteralPath (Join-Path $buildRoot 'ui-proof.txt') -En
 if($code -ne 0 -or ($proofLines -join ' ') -notmatch 'UI_PROOF_OK'){throw 'Hidden UI proof failed'}
 $proofLines | Write-Output
 foreach($path in $inputs){if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $before[$path]){throw ('Build input changed: '+$path)}}
-$manifest=[ordered]@{version='2.6.2-rc2';nativeCandidateExecuted=$false;testMode='memory-only';generatedUtc=[DateTime]::UtcNow.ToString('o');tests=$results;inputs=@();outputs=@()}
+$manifest=[ordered]@{version='2.6.2-rc3';nativeCandidateExecuted=$false;testMode='memory-only';generatedUtc=[DateTime]::UtcNow.ToString('o');tests=$results;inputs=@();outputs=@()}
 foreach($path in $inputs){$manifest.inputs+=@{path=$path.Substring($taskRoot.Length+1).Replace('\','/');sha256=$before[$path]}}
 foreach($file in Get-ChildItem -LiteralPath $buildRoot -File -Recurse){$manifest.outputs+=@{path=$file.FullName.Substring($buildRoot.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}}
 $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $buildRoot 'BUILD_MANIFEST.json') -Encoding UTF8

@@ -24,6 +24,21 @@ reports 11,563 files and 708 empty folders removed, 1,492 model/backup files
 secured and 0 issues. Private paths are redacted; the UI counters are unchanged.
 [See all six captures and the evidence limits →](docs/REAL-WORLD-TEST.md)*
 
+## Recover your presets before a fresh install
+
+A clean reinstall can cost you months of tuning. RC3 saves recognized presets before cleanup and groups bundled slicer resources separately so your own projects are easier to find.
+
+- **19 slicers** have rules for preparing same-slicer import files where the saved layout permits it. These include ZIP, INI and Cura profiles.
+- **15 more** have manual recovery rules for matching original files. Some rely on folder and filename hints.
+- Backups start on the Desktop. If writing or verification fails, choose another folder. A failed retry stops cleanup.
+- The resource index contains 16,196 signatures. Matching bundled files remain protected.
+
+Read the recovery notes in your backup. Keep originals private. Export database, browser and cloud presets separately. Native import compatibility and installer lifecycle testing remain pending.
+
+**Windows 10/11 x64 test release.** The installer is unsigned. Check its SHA-256 against SHA256SUMS.txt. Both isolated configurations passed 915 RAM scenarios and 15 GUI cases each.
+
+[Profile recovery by slicer](docs/PRESET-RECOVERY-SCOPE.md)
+
 ## When it helps
 
 - **A slicer still crashes after reinstalling.** Review and clear supported
@@ -136,7 +151,7 @@ results are synthetic RAM fixtures.
 
 ## Try the test release
 
-[Download the Windows test installer](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases/download/v2.6.2-rc2/SlicerCleaner-2.6.2-rc2-test-Setup.exe)
+[Download the Windows test installer](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases/download/v2.6.2-rc3/SlicerCleaner-2.6.2-rc3-test-Setup.exe)
 from [Releases](https://github.com/AlphaStudioDE/Slicer-Cleaner/releases).
 The package targets 64-bit Windows 10/11 with .NET Framework 4.8 or later.
 It requests administrator approval, installs the app, creates a desktop shortcut
